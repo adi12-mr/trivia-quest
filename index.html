@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trivia Quest — Interactive Quiz Game</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --card: rgba(30, 41, 59, 0.92);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --good: #22c55e;
+      --good-bg: rgba(34, 197, 94, 0.16);
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.16);
+      --warn: #f59e0b;
+      --btn-bg: rgba(51, 65, 85, 0.85);
+      --btn-hover: rgba(71, 85, 105, 0.95);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1d4ed8 0%, #0f172a 42%, #090d1a 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .icon-btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    .label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      flex: 1 1 120px;
+      background: var(--btn-bg);
+      border: 1.5px solid transparent;
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .pill:hover {
+      background: var(--btn-hover);
+    }
+
+    .pill.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      color: #082f49;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.3);
+      transition: transform 0.12s ease, filter 0.16s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.985);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .best-bar {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .best-bar strong {
+      color: #fbbf24;
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .stat-chip.streak {
+      color: #fde68a;
+    }
+
+    .bars {
+      margin-bottom: 18px;
+    }
+
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.3s ease;
+    }
+
+    .timer-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--good);
+      transition: width 0.1s linear, background 0.25s ease;
+    }
+
+    .cat-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .question-text {
+      font-size: 1.25rem;
+      line-height: 1.38;
+      font-weight: 700;
+      margin-bottom: 18px;
+      min-height: 54px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: var(--btn-bg);
+      border: 1.5px solid rgba(148, 163, 184, 0.16);
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--btn-hover);
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-key {
+      width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .option-btn.correct {
+      background: var(--good-bg);
+      border-color: var(--good);
+      color: #dcfce7;
+    }
+
+    .option-btn.correct .option-key {
+      background: var(--good);
+      color: #052e16;
+    }
+
+    .option-btn.wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+      color: #fee2e2;
+    }
+
+    .option-btn.wrong .option-key {
+      background: var(--bad);
+      color: #450a0a;
+    }
+
+    .option-btn.dimmed {
+      opacity: 0.55;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 13px 15px;
+      border-radius: 13px;
+      margin-bottom: 14px;
+      font-size: 0.91rem;
+      line-height: 1.45;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .feedback-box.show {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .feedback-title {
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .feedback-box.good .feedback-title {
+      color: #4ade80;
+    }
+
+    .feedback-box.bad .feedback-title {
+      color: #f87171;
+    }
+
+    .hint-line {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 10px;
+    }
+
+    .result-hero {
+      text-align: center;
+      padding: 10px 0 18px;
+    }
+
+    .trophy {
+      font-size: 3rem;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .stat-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .stat-name {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (max-width: 440px) {
+      .app {
+        padding: 18px;
+        border-radius: 18px;
+      }
+      .pill-grid {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 1.55rem;
+      }
+      .question-text {
+        font-size: 1.12rem;
+      }
+    }
+  </style>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trivia Quest" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">?</div>
+        <span>Trivia Quest</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="home-btn" class="icon-btn" type="button" style="display:none;" title="Back to Menu">Menu</button>
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊 On</button>
+      </div>
+    </header>
+
+    <!-- START SCREEN -->
+    <section id="start-screen" class="screen active">
+      <h1>Test your knowledge</h1>
+      <p class="subtitle">Pick a category and round length, beat the 15-second timer, and build your best streak.</p>
+
+      <span class="label">Category</span>
+      <div id="category-group" class="pill-grid">
+        <button class="pill selected" type="button" data-category="All">All Mix</button>
+        <button class="pill" type="button" data-category="Science">Science &amp; Space</button>
+        <button class="pill" type="button" data-category="Geography">Geography</button>
+        <button class="pill" type="button" data-category="Nature & History">Nature &amp; History</button>
+      </div>
+
+      <span class="label">Round Length</span>
+      <div id="length-group" class="pill-row">
+        <button class="pill selected" type="button" data-length="5">Quick (5)</button>
+        <button class="pill" type="button" data-length="10">Classic (10)</button>
+      </div>
+
+      <button id="start-btn" class="primary-btn" type="button">Start Game</button>
+
+      <div class="best-bar">
+        <span>Best Score (saved on this device)</span>
+        <strong id="best-score-label">0 pts</strong>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen">
+      <div class="hud">
+        <span id="progress-label" class="stat-chip">Question 1 / 5</span>
+        <span id="streak-label" class="stat-chip streak">🔥 Streak: 0</span>
+        <span id="score-label" class="stat-chip">Score: 0</span>
+      </div>
+
+      <div class="bars">
+        <div class="bar-track" aria-label="Quiz progress">
+          <div id="progress-fill" class="bar-fill"></div>
+        </div>
+        <div class="timer-track" aria-label="Question timer">
+          <div id="timer-fill" class="timer-fill"></div>
+        </div>
+      </div>
+
+      <span id="q-category" class="cat-tag">Science</span>
+      <h2 id="question-text" class="question-text">Loading question...</h2>
+
+      <div id="options-list" class="options"></div>
+
+      <div id="feedback-box" class="feedback-box">
+        <div id="feedback-title" class="feedback-title"></div>
+        <div id="feedback-text"></div>
+      </div>
+
+      <button id="next-btn" class="primary-btn" type="button" style="display:none;">Next Question</button>
+      <div class="hint-line">Tip: Press keys 1–4 to answer, Enter for next</div>
+    </section>
+
+    <!-- RESULT SCREEN -->
+    <section id="result-screen" class="screen">
+      <div class="result-hero">
+        <div id="result-trophy" class="trophy" aria-hidden="true">🏆</div>
+        <h1 id="result-heading">Nice run!</h1>
+        <p id="result-sub" class="subtitle" style="margin-bottom:0;"></p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div id="final-score" class="stat-value">0</div>
+          <div class="stat-name">Points</div>
+        </div>
+        <div class="stat-card">
+          <div id="final-accuracy" class="stat-value">0%</div>
+          <div class="stat-name">Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div id="final-streak" class="stat-value">0</div>
+          <div class="stat-name">Best Streak</div>
+        </div>
+      </div>
+
+      <div class="btn-stack">
+        <button id="play-again-btn" class="primary-btn" type="button">Play Again</button>
+        <button id="change-cat-btn" class="secondary-btn" type="button">Change Category</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const QUESTION_BANK = [
+      // Science & Space
+      {
+        category: "Science",
+        question: "Which planet is known as the Red Planet?",
+        options: ["Venus", "Mars", "Jupiter", "Saturn"],
+        answer: 1,
+        fact: "Iron oxide (rust) on Mars's surface gives it its reddish appearance."
+      },
+      {
+        category: "Science",
+        question: "What chemical symbol stands for Gold?",
+        options: ["Gd", "Go", "Au", "Ag"],
+        answer: 2,
+        fact: "Au comes from 'aurum', the Latin word for gold."
+      },
+      {
+        category: "Science",
+        question: "Which gas makes up most of Earth's atmosphere?",
+        options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Argon"],
+        answer: 1,
+        fact: "Nitrogen makes up about 78% of Earth's atmosphere, while oxygen is about 21%."
+      },
+      {
+        category: "Science",
+        question: "What is the hardest naturally occurring mineral?",
+        options: ["Quartz", "Topaz", "Corundum", "Diamond"],
+        answer: 3,
+        fact: "Diamond sits at 10 on the Mohs scale of mineral hardness."
+      },
+      {
+        category: "Science",
+        question: "How many bones does an adult human body typically have?",
+        options: ["186", "206", "226", "256"],
+        answer: 1,
+        fact: "Babies are born with around 300 bones, many of which fuse together as they grow."
+      },
+      {
+        category: "Science",
+        question: "Which planet has the largest system of visible rings?",
+        options: ["Neptune", "Uranus", "Saturn", "Jupiter"],
+        answer: 2,
+        fact: "Saturn's rings are made mostly of ice and rock particles."
+      },
+      {
+        category: "Science",
+        question: "What organelle is often called the powerhouse of the cell?",
+        options: ["Ribosome", "Nucleus", "Mitochondrion", "Chloroplast"],
+        answer: 2,
+        fact: "Mitochondria generate most of a cell's usable chemical energy (ATP)."
+      },
+
+      // Geography
+      {
+        category: "Geography",
+        question: "Which ocean is the largest on Earth?",
+        options: ["Atlantic", "Indian", "Arctic", "Pacific"],
+        answer: 3,
+        fact: "The Pacific Ocean covers more area than all of Earth's landmasses combined."
+      },
+      {
+        category: "Geography",
+        question: "What is the capital city of Japan?",
+        options: ["Kyoto", "Osaka", "Tokyo", "Sapporo"],
+        answer: 2,
+        fact: "Tokyo became Japan's capital in 1868, replacing Kyoto."
+      },
+      {
+        category: "Geography",
+        question: "Which continent is the Sahara Desert located on?",
+        options: ["Asia", "Africa", "Australia", "South America"],
+        answer: 1,
+        fact: "The Sahara is the world's largest hot desert and spans much of North Africa."
+      },
+      {
+        category: "Geography",
+        question: "Which country has the city of Sydney?",
+        options: ["New Zealand", "Canada", "Australia", "South Africa"],
+        answer: 2,
+        fact: "Sydney is Australia's largest city, though Canberra is the national capital."
+      },
+      {
+        category: "Geography",
+        question: "What is the tallest mountain above sea level on Earth?",
+        options: ["K2", "Mount Everest", "Kangchenjunga", "Mount Kilimanjaro"],
+        answer: 1,
+        fact: "Mount Everest rises 8,848.86 meters above sea level in the Himalayas."
+      },
+      {
+        category: "Geography",
+        question: "Which river runs through Egypt into the Mediterranean Sea?",
+        options: ["Amazon", "Danube", "Nile", "Ganges"],
+        answer: 2,
+        fact: "The Nile flows northward through northeastern Africa."
+      },
+
+      // Nature & History
+      {
+        category: "Nature & History",
+        question: "Which animal is the largest mammal known to have ever lived?",
+        options: ["African elephant", "Blue whale", "Sperm whale", "Woolly mammoth"],
+        answer: 1,
+        fact: "Blue whales can grow up to around 30 meters (nearly 100 feet) long."
+      },
+      {
+        category: "Nature & History",
+        question: "Which ancient civilization built the pyramids at Giza?",
+        options: ["Romans", "Egyptians", "Mayans", "Persians"],
+        answer: 1,
+        fact: "The Great Pyramid of Giza was built over 4,500 years ago as a tomb for Pharaoh Khufu."
+      },
+      {
+        category: "Nature & History",
+        question: "What is the fastest land animal?",
+        options: ["Lion", "Pronghorn", "Cheetah", "Greyhound"],
+        answer: 2,
+        fact: "A cheetah can reach bursts of speed over 100 km/h (60 mph) over short distances."
+      },
+      {
+        category: "Nature & History",
+        question: "In which year did humans first walk on the Moon?",
+        options: ["1965", "1969", "1972", "1975"],
+        answer: 1,
+        fact: "Neil Armstrong and Buzz Aldrin walked on the Moon during Apollo 11 in July 1969."
+      },
+      {
+        category: "Nature & History",
+        question: "How many legs does a spider have?",
+        options: ["6", "8", "10", "12"],
+        answer: 1,
+        fact: "Spiders are arachnids, not insects, so they have eight legs instead of six."
+      },
+      {
+        category: "Nature & History",
+        question: "Who painted the Mona Lisa?",
+        options: ["Michelangelo", "Leonardo da Vinci", "Raphael", "Vincent van Gogh"],
+        answer: 1,
+        fact: "Leonardo da Vinci painted the Mona Lisa in the early 1500s; it hangs in the Louvre."
+      },
+      {
+        category: "Nature & History",
+        question: "Which bird is known for being unable to fly and swimming skillfully?",
+        options: ["Albatross", "Penguin", "Falcon", "Swallow"],
+        answer: 1,
+        fact: "Penguins use their flippers to 'fly' underwater when hunting fish."
+      }
+    ];
+
+    const QUESTION_TIME_MS = 15000;
+    const STORAGE_KEY = "trivia_quest_best_score_v1";
+
+    let selectedCategory = "All";
+    let selectedLength = 5;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    let quizQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    let answered = false;
+    let timerInterval = null;
+    let questionStartTime = 0;
+
+    // Elements
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const homeBtn = document.getElementById("home-btn");
+    const soundBtn = document.getElementById("sound-btn");
+    const bestScoreLabel = document.getElementById("best-score-label");
+
+    const progressLabel = document.getElementById("progress-label");
+    const streakLabel = document.getElementById("streak-label");
+    const scoreLabel = document.getElementById("score-label");
+    const progressFill = document.getElementById("progress-fill");
+    const timerFill = document.getElementById("timer-fill");
+    const qCategory = document.getElementById("q-category");
+    const questionText = document.getElementById("question-text");
+    const optionsList = document.getElementById("options-list");
+    const feedbackBox = document.getElementById("feedback-box");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackText = document.getElementById("feedback-text");
+    const nextBtn = document.getElementById("next-btn");
+
+    const resultTrophy = document.getElementById("result-trophy");
+    const resultHeading = document.getElementById("result-heading");
+    const resultSub = document.getElementById("result-sub");
+    const finalScore = document.getElementById("final-score");
+    const finalAccuracy = document.getElementById("final-accuracy");
+    const finalStreak = document.getElementById("final-streak");
+
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiRaf = null;
+
+    function getBestScore() {
+      try {
+        return Number(localStorage.getItem(STORAGE_KEY) || 0);
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveBestScore(val) {
+      const currentBest = getBestScore();
+      if (val > currentBest) {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(val));
+        } catch (e) {}
+        return true;
+      }
+      return false;
+    }
+
+    function updateBestScoreUI() {
+      bestScoreLabel.textContent = getBestScore() + " pts";
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.08) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.14, "triangle", 0, 0.09);
+      playTone(659.25, 0.18, "triangle", 0.09, 0.09);
+    }
+
+    function playWrongSound() {
+      playTone(240, 0.18, "sawtooth", 0, 0.05);
+      playTone(190, 0.24, "sawtooth", 0.1, 0.045);
+    }
+
+    function playFinishSound() {
+      playTone(523.25, 0.16, "triangle", 0, 0.08);
+      playTone(659.25, 0.16, "triangle", 0.11, 0.08);
+      playTone(783.99, 0.28, "triangle", 0.22, 0.09);
+    }
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      resizeConfetti();
+      if (confettiRaf) cancelAnimationFrame(confettiRaf);
+      const colors = ["#38bdf8", "#22c55e", "#facc15", "#f472b6", "#a78bfa"];
+      confettiParticles = Array.from({ length: 80 }, () => ({
+        x: confettiCanvas.width * 0.5 + (Math.random() - 0.5) * 180,
+        y: confettiCanvas.height * 0.32,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -Math.random() * 9 - 4,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        life: 1
+      }));
+
+      function tick() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach(p => {
+          p.vy += 0.24;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          p.life -= 0.008;
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(p.life, 0);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          confettiCtx.restore();
+        });
+        confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 20);
+        if (confettiParticles.length > 0) {
+          confettiRaf = requestAnimationFrame(tick);
+        } else {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiRaf = null;
+        }
+      }
+      tick();
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(target) {
+      [startScreen, gameScreen, resultScreen].forEach(s => s.classList.remove("active"));
+      target.classList.add("active");
+      homeBtn.style.display = target === startScreen ? "none" : "inline-flex";
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      questionStartTime = Date.now();
+      timerFill.style.width = "100%";
+      timerFill.style.background = "var(--good)";
+
+      timerInterval = setInterval(() => {
+        const elapsed = Date.now() - questionStartTime;
+        const remaining = Math.max(0, QUESTION_TIME_MS - elapsed);
+        const pct = (remaining / QUESTION_TIME_MS) * 100;
+        timerFill.style.width = pct + "%";
+        if (pct < 30) {
+          timerFill.style.background = "var(--bad)";
+        } else if (pct < 60) {
+          timerFill.style.background = "var(--warn)";
+        }
+        if (remaining <= 0) {
+          stopTimer();
+          handleAnswer(-1);
+        }
+      }, 60);
+    }
+
+    function startGame() {
+      ensureAudio();
+      const pool = selectedCategory === "All"
+        ? QUESTION_BANK
+        : QUESTION_BANK.filter(q => q.category === selectedCategory);
+      const count = Math.min(selectedLength, pool.length);
+      quizQuestions = shuffle(pool).slice(0, count);
+
+      currentIndex = 0;
+      score = 0;
+      correctCount = 0;
+      streak = 0;
+      bestStreak = 0;
+      answered = false;
+
+      showScreen(gameScreen);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = quizQuestions[currentIndex];
+      const total = quizQuestions.length;
+
+      progressLabel.textContent = `Question ${currentIndex + 1} / ${total}`;
+      streakLabel.textContent = `🔥 Streak: ${streak}`;
+      scoreLabel.textContent = `Score: ${score}`;
+      progressFill.style.width = `${(currentIndex / total) * 100}%`;
+
+      qCategory.textContent = q.category;
+      questionText.textContent = q.question;
+
+      feedbackBox.className = "feedback-box";
+      nextBtn.style.display = "none";
+      nextBtn.textContent = currentIndex === total - 1 ? "See Results" : "Next Question";
+
+      optionsList.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.dataset.index = String(idx);
+
+        const keyBadge = document.createElement("span");
+        keyBadge.className = "option-key";
+        keyBadge.textContent = String(idx + 1);
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = opt;
+
+        btn.appendChild(keyBadge);
+        btn.appendChild(textSpan);
+        btn.addEventListener("click", () => handleAnswer(idx));
+        optionsList.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function handleAnswer(selectedIdx) {
+      if (answered) return;
+      answered = true;
+      stopTimer();
+
+      const q = quizQuestions[currentIndex];
+      const buttons = Array.from(optionsList.querySelectorAll(".option-btn"));
+      const isTimeout = selectedIdx === -1;
+      const isCorrect = selectedIdx === q.answer;
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answer) {
+          btn.classList.add("correct");
+        } else if (idx === selectedIdx) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("dimmed");
+        }
+      });
+
+      if (isCorrect) {
+        const elapsed = Date.now() - questionStartTime;
+        const speedBonus = Math.round(Math.max(0, (QUESTION_TIME_MS - elapsed) / QUESTION_TIME_MS) * 50);
+        streak += 1;
+        bestStreak = Math.max(bestStreak, streak);
+        correctCount += 1;
+        const gained = 100 + speedBonus + (streak > 1 ? 15 : 0);
+        score += gained;
+
+        feedbackBox.className = "feedback-box show good";
+        feedbackTitle.textContent = `Correct! +${gained} pts`;
+        playCorrectSound();
+      } else {
+        streak = 0;
+        feedbackBox.className = "feedback-box show bad";
+        feedbackTitle.textContent = isTimeout ? "Time's up!" : `Not quite — it's ${q.options[q.answer]}.`;
+        playWrongSound();
+      }
+
+      feedbackText.textContent = q.fact;
+      streakLabel.textContent = `🔥 Streak: ${streak}`;
+      scoreLabel.textContent = `Score: ${score}`;
+      progressFill.style.width = `${((currentIndex + 1) / quizQuestions.length) * 100}%`;
+      nextBtn.style.display = "block";
+    }
+
+    function finishGame() {
+      stopTimer();
+      const total = quizQuestions.length;
+      const accuracy = Math.round((correctCount / total) * 100);
+      const isNewBest = saveBestScore(score);
+      updateBestScoreUI();
+
+      finalScore.textContent = String(score);
+      finalAccuracy.textContent = `${accuracy}%`;
+      finalStreak.textContent = String(bestStreak);
+
+      if (accuracy >= 80) {
+        resultTrophy.textContent = "🏆";
+        resultHeading.textContent = isNewBest ? "New High Score!" : "Trivia Master!";
+        launchConfetti();
+      } else if (accuracy >= 50) {
+        resultTrophy.textContent = "🎉";
+        resultHeading.textContent = isNewBest ? "New High Score!" : "Solid Run!";
+      } else {
+        resultTrophy.textContent = "💡";
+        resultHeading.textContent = "Good Warm-Up!";
+      }
+
+      resultSub.textContent = `You got ${correctCount} out of ${total} right in ${selectedCategory}.`;
+      showScreen(resultScreen);
+      playFinishSound();
+    }
+
+    // Event bindings
+    document.querySelectorAll("#category-group .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#category-group .pill").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedCategory = btn.dataset.category;
+      });
+    });
+
+    document.querySelectorAll("#length-group .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#length-group .pill").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedLength = Number(btn.dataset.length);
+      });
+    });
+
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("play-again-btn").addEventListener("click", startGame);
+    document.getElementById("change-cat-btn").addEventListener("click", () => {
+      stopTimer();
+      showScreen(startScreen);
+    });
+
+    homeBtn.addEventListener("click", () => {
+      stopTimer();
+      showScreen(startScreen);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex + 1 < quizQuestions.length) {
+        currentIndex += 1;
+        renderQuestion();
+      } else {
+        finishGame();
+      }
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 On" : "🔇 Off";
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!gameScreen.classList.contains("active")) return;
+      if (!answered && ["1", "2", "3", "4"].includes(e.key)) {
+        handleAnswer(Number(e.key) - 1);
+      } else if (answered && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        nextBtn.click();
+      }
+    });
+
+    window.addEventListener("resize", resizeConfetti);
+    window.addEventListener("load", () => {
+      resizeConfetti();
+      updateBestScoreUI();
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
